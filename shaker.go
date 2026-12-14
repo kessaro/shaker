@@ -6,6 +6,7 @@ import (
 	"reflect"
 
 	"github.com/gin-gonic/gin"
+	"github.com/gin-gonic/gin/binding"
 	"github.com/go-playground/validator/v10"
 	"github.com/sirupsen/logrus"
 )
@@ -145,9 +146,13 @@ func (sf shakerFunc) ginize() (gin.HandlerFunc, error) {
 		if inputCount == 2 {
 			inputStruct = reflect.New(inputType)
 			bindingDest := inputStruct.Interface()
-			// Use ShouldBind variants so binding errors can be returned as 400.
+			// Bind URI values before validating the complete input struct.
 			if hasUriTags(bindingDest) {
-				if err := ctx.ShouldBindUri(bindingDest); err != nil {
+				uriParams := make(map[string][]string, len(ctx.Params))
+				for _, param := range ctx.Params {
+					uriParams[param.Key] = []string{param.Value}
+				}
+				if err := binding.MapFormWithTag(bindingDest, uriParams, "uri"); err != nil {
 					handleBindingErr(ctx, err)
 					return
 				}
