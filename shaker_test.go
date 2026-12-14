@@ -327,6 +327,34 @@ func TestCallEndpoint(t *testing.T) {
 			},
 		},
 		{
+			name:   "Required URI and JSON input",
+			method: post,
+			beforeFct: func(skr *Shaker) {
+				type In struct {
+					ID   string `uri:"id" binding:"required"`
+					Name string `json:"name" binding:"required"`
+				}
+
+				skr.Post("/required-items/:id", func(ctx *Context, input *In) error {
+					return nil
+				}, http.StatusOK)
+			},
+			calls: []endpointCall{
+				{
+					name:           "all required fields present",
+					endpoint:       "/required-items/42",
+					payload:        `{"name":"widget"}`,
+					expectedStatus: http.StatusOK,
+				},
+				{
+					name:           "required JSON field missing",
+					endpoint:       "/required-items/42",
+					payload:        `{}`,
+					expectedStatus: http.StatusBadRequest,
+				},
+			},
+		},
+		{
 			name:   "Malformed boolean query input",
 			method: get,
 			beforeFct: func(skr *Shaker) {
